@@ -180,6 +180,26 @@ explicitly. Class enumeration includes matching exported functions and has no
 50-item display limit; session state filters accepted functions. Provide an address
 map to associate unnamed `FUN_*` exports with source symbols.
 
+Win2Win structural evidence can be used with a flat staged bundle:
+
+```yaml
+backend:
+  type: win2win
+  export_dir: /path/to/staged-win2win-bundle
+  address_map: /path/to/address-map.json # optional; keys are preferred VAs
+```
+
+The directory must contain exactly one `win2win.function-index.v1` JSON object
+and may contain one or more `win2win.cfg.v1` reports. The backend uses preferred
+virtual addresses only; it does not guess whether an input is an RVA. It provides
+function inventory, search, cross-references, assembly, CFG, and structured
+context when those artifacts contain the evidence. Win2Win lift output is not
+source-level pseudocode, so this backend deliberately does not advertise or
+implement decompilation. It is suitable for `plan` and evidence collection; a
+decompiler-capable backend is still required for `reverse`.
+See the practical [Win2Win evidence workflow](win2win.md) for bundle staging,
+`import-win2win`, differential case export, batch assignment, and limitations.
+
 Clang indexing uses translation unit compile flags and byte-correct body ranges.
 Overloads without a unique identity, macro-expanded bodies and compiler errors are
 rejected. The default lightweight indexer is still available without Clang.
@@ -287,6 +307,28 @@ never added automatically. Existing retry limits, acceptance rules, sessions,
 and cumulative scratch validation apply across class boundaries. A function
 limit caps attempts in this invocation, not the total inventory. As with class
 runs, cumulative source promotion requires unique existing source definitions.
+
+
+### Deterministic batch assignment
+
+`re-agent assign --manifest group.json --workers 4 --max-functions 8 --output batches`
+splits a stored TargetPlan into worker manifests without backend or model calls.
+The output directory must be new or empty. `index.json` records the SHA-256 of
+the exact parent manifest, every assigned and unassigned address, and the
+conflict keys owned by each worker.
+
+Ranking uses an explicit stable tuple: known direct-call-free functions first,
+then trace hit count descending, blocking status, admitted/instruction count,
+caller count descending, and address. Evidence may provide these values at the
+record root or in `metrics`, using `trace_hits`, `admitted_instructions` or
+`instruction_count`, `translation_status`, `blocking_forms`, and caller/callee
+fields. Missing fields sort conservatively rather than being inferred.
+
+Functions sharing a `conflict_keys` value or a stored `emitted_source`,
+`generated_source`, `source_file`, or `code_page` are one indivisible group and
+are never split across workers. A group larger than `--max-functions`, or work
+beyond total capacity, remains explicit in the index. This command only creates
+inventories; it does not launch workers, merge sessions, or alter reverse order.
 
 
 ### Searchable stored evidence

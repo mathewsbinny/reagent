@@ -32,6 +32,26 @@ def build_parser() -> argparse.ArgumentParser:
     evidence_p.add_argument("--manifest", required=True)
     evidence_p.add_argument("--output", required=True)
 
+    win2win_p = sub.add_parser(
+        "import-win2win", help="Import a Win2Win function index and export evidence packets"
+    )
+    win2win_p.add_argument("--export-dir", required=True, help="Flat Win2Win JSON evidence bundle")
+    win2win_p.add_argument("--address-map", help="Optional preferred-VA symbol map")
+    win2win_p.add_argument("--manifest", required=True, help="Output ReAgent target manifest")
+    win2win_p.add_argument("--evidence", help="New or empty evidence-packet directory")
+    win2win_p.add_argument("--limit", type=int, help="Optional deterministic inventory limit")
+    win2win_p.add_argument("--differential-report", help="Validated BFBC2 worker differential report")
+    win2win_p.add_argument("--differential-limit", type=int, default=5, help="Trace-hot leaf case limit")
+    win2win_p.add_argument(
+        "--function-cases", help="Output Win2Win conformance cases (requires --differential-report)"
+    )
+
+    assign_p = sub.add_parser("assign", help="Split a target manifest into deterministic worker batches")
+    assign_p.add_argument("--manifest", required=True)
+    assign_p.add_argument("--workers", required=True, type=int)
+    assign_p.add_argument("--max-functions", required=True, type=int)
+    assign_p.add_argument("--output", required=True)
+
     # init
     init_p = sub.add_parser("init", help="Initialize re-agent.yaml config file")
     init_p.add_argument("--profile", default=None, help="Use a built-in project profile template")
@@ -82,10 +102,18 @@ def _main(argv: list[str] | None = None) -> int:
         from re_agent.cli.cmd_evidence import cmd_evidence
 
         return cmd_evidence(args)
+    if args.command == "assign":
+        from re_agent.cli.cmd_assign import cmd_assign
+
+        return cmd_assign(args)
     if args.command == "plan":
         from re_agent.cli.cmd_plan import cmd_plan
 
         return cmd_plan(args)
+    if args.command == "import-win2win":
+        from re_agent.cli.cmd_import_win2win import cmd_import_win2win
+
+        return cmd_import_win2win(args)
     if args.command == "doctor":
         from re_agent.cli.cmd_doctor import cmd_doctor
 

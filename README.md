@@ -69,7 +69,7 @@ legacy strings still require `/bin/sh`. `re-agent doctor` reports a missing shel
 - Clang indexing handles CRLF offsets; Codex CLI requests use UTF-8 stdin for large prompts.
 
 See [migration and configuration](docs/configuration.md#portable-validation-commands)
-and [the changelog](CHANGELOG.md).
+[the Win2Win evidence workflow](docs/win2win.md), and [the changelog](CHANGELOG.md).
 
 ## Manual setup
 
@@ -353,12 +353,14 @@ Global options must precede the subcommand, for example
 | `re-agent init --profile generic-cpp` | Create `re-agent.yaml` from a profile |
 | `re-agent reverse --address ADDR` | Reverse one function |
 | `re-agent reverse --class CLASS --max-functions N` | Reverse a bounded class batch |
+| `re-agent import-win2win --export-dir DIR --manifest FILE` | Import a staged Win2Win inventory |
 | `re-agent reverse --class CLASS --dry-run` | Show a target plan without LLM calls |
 | `re-agent reverse ... --max-rounds N --skip-parity` | Override loop/parity behavior |
 | `re-agent parity --address ADDR --strict-exit` | Analyze an existing source function |
 | `re-agent parity --filter REGEX --limit N --output report.json` | Filter and export parity results |
 | `re-agent parity ... --skip-ghidra` | Run source-only parity signals |
 | `re-agent status --class CLASS --format text` | Show session progress |
+| `re-agent assign --manifest FILE --workers N --max-functions N --output DIR` | Create worker manifests |
 | `re-agent estimate --address ADDR` | Estimate one function |
 | `re-agent estimate --class CLASS --limit N` | Estimate a class batch |
 
@@ -375,6 +377,7 @@ re-agent reverse --manifest group.json --dry-run
 re-agent reverse --manifest group.json --max-functions 5
 re-agent status --manifest group.json --format json
 re-agent evidence --manifest group.json --output evidence-packets
+re-agent assign --manifest group.json --workers 4 --max-functions 8 --output batches
 ```
 
 Planning makes no model calls. Manifests retain returned evidence, direct call
@@ -382,6 +385,8 @@ edges, input fingerprints, and explicit gaps. Execution reuses the existing
 validation and resume workflow; evidence export reads the stored snapshot only.
 Use a new or empty export directory. Coverage describes the selected inventory
 and configured acceptance policy, not proof of whole-program equivalence.
+Assignment is also offline: it ranks stored evidence deterministically and emits
+one bounded TargetPlan per nonempty worker plus a hash-bound `index.json`.
 
 Build/test/runtime commands also accept argument arrays for native Windows and
 POSIX execution; legacy shell strings retain their `/bin/sh` requirement. See
@@ -405,6 +410,8 @@ Role-specific `agents.*` configuration, validation, project profiles, parity,
 and output paths should be configured in YAML.
 
 See [docs/configuration.md](docs/configuration.md) for the complete schema.
+For staged Win2Win inventories, differential cases, and batch assignment, see
+[docs/win2win.md](docs/win2win.md).
 
 ## Profiles
 

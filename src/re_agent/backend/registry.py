@@ -11,6 +11,8 @@ def create_backend(config: BackendConfig) -> REBackend:
 
     Supported types:
         - ``"ghidra-bridge"`` (default): Shells out to a Ghidra CLI tool.
+        - ``"ghidra-json"``: Reads a directory of typed Ghidra exports.
+        - ``"win2win"``: Reads a staged Win2Win function index and CFG bundle.
         - ``"stub"``: In-memory stub returning canned data (for testing).
 
     Raises:
@@ -33,9 +35,19 @@ def create_backend(config: BackendConfig) -> REBackend:
             raise ValueError("backend.export_dir is required for ghidra-json")
         return GhidraExportsBackend(config.export_dir, config.address_map)
 
+    if backend_type in ("win2win", "win2win-json"):
+        from re_agent.backend.win2win import Win2WinBackend
+
+        if not config.export_dir:
+            raise ValueError("backend.export_dir is required for win2win")
+        return Win2WinBackend(config.export_dir, config.address_map)
+
     if backend_type == "stub":
         from re_agent.backend.stub import StubBackend
 
         return StubBackend()
 
-    raise ValueError(f"Unknown backend type: {config.type!r}. Supported: ghidra-bridge, stub")
+    raise ValueError(
+        f"Unknown backend type: {config.type!r}. "
+        "Supported: ghidra-bridge, ghidra-json, win2win, stub"
+    )

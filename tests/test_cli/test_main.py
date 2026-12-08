@@ -68,3 +68,14 @@ def test_reverse_no_target(tmp_path: Path) -> None:
     config_path.write_text("llm:\n  provider: claude\n")
     result = main(["--config", str(config_path), "reverse"])
     assert result == 1
+
+
+def test_win2win_function_cases_require_differential_report(tmp_path: Path, capsys) -> None:
+    result = main([
+        "import-win2win",
+        "--export-dir", str(tmp_path / "missing-bundle"),
+        "--manifest", str(tmp_path / "plan.json"),
+        "--function-cases", str(tmp_path / "cases.json"),
+    ])
+    assert result == 1
+    assert "--function-cases requires --differential-report" in capsys.readouterr().err
