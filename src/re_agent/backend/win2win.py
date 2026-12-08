@@ -10,6 +10,17 @@ from itertools import chain
 from pathlib import Path
 from typing import Any
 
+try:
+    import orjson as _orjson
+except ImportError:  # pragma: no cover - optional fast path
+    _orjson = None
+
+
+def _load_json_file(path: Path) -> Any:
+    if _orjson is not None:
+        return _orjson.loads(path.read_bytes())
+    return json.loads(path.read_text(encoding="utf-8"))
+
 from re_agent.backend.protocol import BackendCapabilities
 from re_agent.core.models import (
     AnalysisArtifact,
@@ -49,6 +60,7 @@ RESOLVED_SEMANTIC_CALL_KINDS = frozenset({
     "dbghelp_enum_static",
     "directsound_enum_static",
     "crt_initializer_static",
+    "forwarded_callback_static",
     "forwarded_member_callback_static",
     "seh_filter_static",
     "seh_handler_static",
@@ -81,7 +93,7 @@ class Win2WinBackend:
 
         objects: list[tuple[Path, dict[str, Any]]] = []
         for path in sorted(self.root.glob("*.json")):
-            value = json.loads(path.read_text(encoding="utf-8"))
+            value = _load_json_file(path)
             if not isinstance(value, dict):
                 raise ValueError(f"Win2Win bundle object must be a JSON mapping: {path}")
             objects.append((path, value))
@@ -237,7 +249,7 @@ class Win2WinBackend:
         self._functions[va] = value
 
     def _load_names(self, path: Path) -> dict[int, str]:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = _load_json_file(path)
         if not isinstance(value, dict):
             raise ValueError(f"Win2Win address map must be a JSON mapping: {path}")
         names: dict[int, str] = {}

@@ -38,13 +38,31 @@ def build_parser() -> argparse.ArgumentParser:
     win2win_p.add_argument("--export-dir", required=True, help="Flat Win2Win JSON evidence bundle")
     win2win_p.add_argument("--address-map", help="Optional preferred-VA symbol map")
     win2win_p.add_argument("--manifest", required=True, help="Output ReAgent target manifest")
-    win2win_p.add_argument("--evidence", help="New or empty evidence-packet directory")
+    win2win_p.add_argument("--evidence", help="Evidence-packet directory (new/empty unless --update-evidence)")
+    win2win_p.add_argument("--update-evidence", action="store_true", help="Incrementally refresh an existing evidence directory")
+    win2win_p.add_argument("--no-packets", action="store_true", help="Skip per-function JSON packets (fast index-only export)")
+    win2win_p.add_argument("--packets-for-batch", help="Emit per-function JSON packets only for functions in this assign batch JSON")
     win2win_p.add_argument("--limit", type=int, help="Optional deterministic inventory limit")
     win2win_p.add_argument("--differential-report", help="Validated BFBC2 worker differential report")
     win2win_p.add_argument("--differential-limit", type=int, default=5, help="Trace-hot leaf case limit")
     win2win_p.add_argument(
         "--function-cases", help="Output Win2Win conformance cases (requires --differential-report)"
     )
+
+    diff_p = sub.add_parser("diff-win2win", help="Diff two Win2Win ReAgent manifests")
+    diff_p.add_argument("--before", required=True, help="Older manifest.json")
+    diff_p.add_argument("--after", required=True, help="Newer manifest.json")
+    diff_p.add_argument("--output", help="Optional JSON diff report output path")
+
+    sites_p = sub.add_parser("export-sites", help="Export ranked unresolved indirect-call sites from a manifest")
+    sites_p.add_argument("--manifest", required=True, help="ReAgent target manifest.json")
+    sites_p.add_argument("--out", required=True, help="Output native breakpoint site plan JSON")
+    sites_p.add_argument("--cfg", help="Optional win2win.cfg.v1 JSON to attach instruction bytes and disassembly text")
+    sites_p.add_argument("--min-trace-hits", type=int, default=0, help="Minimum enclosing-function trace hits")
+    sites_p.add_argument("--min-va", help="Minimum site VA (hex or decimal, e.g. 0x00950000)")
+    sites_p.add_argument("--max-va", help="Maximum site VA (hex or decimal, e.g. 0x009dffff)")
+    sites_p.add_argument("--limit", type=int, help="Maximum number of ranked sites to export")
+    sites_p.add_argument("--schema", default="win2win.native-breakpoints.v1", help="Output site-plan schema name")
 
     assign_p = sub.add_parser("assign", help="Split a target manifest into deterministic worker batches")
     assign_p.add_argument("--manifest", required=True)
@@ -114,6 +132,14 @@ def _main(argv: list[str] | None = None) -> int:
         from re_agent.cli.cmd_import_win2win import cmd_import_win2win
 
         return cmd_import_win2win(args)
+    if args.command == "diff-win2win":
+        from re_agent.cli.cmd_import_win2win import cmd_diff_win2win
+
+        return cmd_diff_win2win(args)
+    if args.command == "export-sites":
+        from re_agent.cli.cmd_import_win2win import cmd_export_sites
+
+        return cmd_export_sites(args)
     if args.command == "doctor":
         from re_agent.cli.cmd_doctor import cmd_doctor
 

@@ -7,6 +7,11 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+try:
+    import orjson as _orjson
+except ImportError:  # pragma: no cover - optional fast path
+    _orjson = None
+
 from re_agent.backend.protocol import REBackend
 from re_agent.core.models import EvidenceGap, FunctionTarget
 from re_agent.utils.address import checked_address
@@ -29,7 +34,7 @@ class TargetPlan:
 
     @classmethod
     def load(cls, path: Path) -> TargetPlan:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = _orjson.loads(path.read_bytes()) if _orjson is not None else json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(value, dict) or type(value.get("schema_version")) is not int or value["schema_version"] != 1:
             raise ValueError("Unsupported target manifest schema")
         identity = value.get("identity")
