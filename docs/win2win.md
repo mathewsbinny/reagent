@@ -59,8 +59,33 @@ a low `--limit` with `--differential-report` can omit every reported candidate
 and make the differential import fail; use an unbounded inventory unless the
 preferred-VA cutoff is intentional.
 
-Destination parents are created as needed. The evidence destination must be new
-or empty. Import performs no model calls and does not require `re-agent.yaml`.
+Destination parents are created as needed. By default the evidence destination
+must be new or empty; pass `--update-evidence` to incrementally refresh an
+existing evidence directory (rewriting only changed packets and pruning stale
+ones), `--no-packets` for fast index-only exports (`manifest.json` + TSV
+indexes without per-function JSON files), or `--packets-for-batch <batch.json>`
+to emit JSON packets only for a selected worker batch. When `orjson` is
+installed, ReAgent automatically uses it to accelerate large `win2win.cfg.v1`
+bundle loading and packet serialization (with automatic stdlib `json` fallback).
+Import performs no model calls and does not require `re-agent.yaml`.
+
+### Diff snapshots and export ranked breakpoint sites
+
+Compare two Win2Win manifests to track newly admitted functions, edge deltas,
+and newly closed `unresolved_call` gaps:
+
+```text
+re-agent diff-win2win --before <old.manifest.json> --after <new.manifest.json> --output <diff.json>
+```
+
+Export ranked `unresolved_call` sites (sorted by enclosing-function trace hits
+descending, optionally filtered by `--min-trace-hits`, `--min-va`, `--max-va`,
+and `--limit`, with optional `--cfg` for instruction bytes/disassembly) directly
+into a native breakpoint site plan:
+
+```text
+re-agent export-sites --manifest <inventory.manifest.json> --min-va 0x00950000 --max-va 0x009dffff --out <sites.json>
+```
 
 ### Add differential evidence
 
